@@ -1,5 +1,5 @@
 // ロスト・メモリー オフライン用。ゲームを更新したら VERSION の数字を上げる
-const VERSION = 'lm-v1';
+const VERSION = 'lm-v2';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-180.png', './icon-192.png', './icon-512.png'];
 
 self.addEventListener('install', e => {

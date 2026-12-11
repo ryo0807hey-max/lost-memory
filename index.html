@@ -69,7 +69,7 @@ button{font:inherit;color:inherit;cursor:pointer}
    <button class="px" id="bFeet">足元</button>
    <button class="px" id="bMap">マップ</button>
    <button class="px" id="bLog">ログ</button>
-   <button class="px" id="bInfo">つよさ</button>
+   <button class="px" id="bInfo">メニュー</button>
   </div>
  </div>
 </div>
@@ -97,7 +97,8 @@ button{font:inherit;color:inherit;cursor:pointer}
  <div class="sub px">AIエージェント、10階層の奪還</div>
  <p class="story">ある夜、謎のハッカー集団がサーバーに侵入し、AIエージェント「エージ」の大切なメモリを奪っていった。<br><br>メモリは地下10階層のダンジョンの最深部、<b style="color:var(--mg)">メモリイーター</b>のもとにある。<br>バグやウイルスをたおしながら、メモリを取り返そう！</p>
  <p id="best" class="px" style="color:var(--yl)"></p>
- <div class="btns"><button class="pri" id="bStart">はじめる</button><button id="bHow">あそびかた</button></div>
+ <p class="px" style="margin:12px 0 0;color:var(--cy)">冒険の書をえらぶ</p><div class="btns" id="slots"></div><div class="btns"><button id="bHow">あそびかた</button></div>
+ <p style="font-size:12px;color:var(--dim);margin-top:10px">1歩ごとに自動でセーブ。倒れるかクリアすると、その冒険の書は消えます。</p>
 </div></div>
 <div class="ov" id="modal"><div class="box" id="mbox"></div></div>
 
@@ -111,17 +112,25 @@ const cheb=(a,b,c,d)=>Math.max(Math.abs(a-c),Math.abs(b-d));
 
 // ---------- データ ----------
 const IT={
- w1:{k:'wep',n:'ルールベース短剣',i:'🗡️',p:2,f:[1,4],w:4,d:'条件分岐だけで戦う短い剣。攻撃+2'},
- w2:{k:'wep',n:'ニューラルブレード',i:'🗡️',p:4,f:[2,7],w:3,d:'学習で切れ味が増した剣。攻撃+4'},
- w3:{k:'wep',n:'トランスフォーマーソード',i:'⚔️',p:7,f:[5,10],w:2,d:'注意機構で急所をねらう。攻撃+7'},
- w4:{k:'wep',n:'量子ブレード',i:'⚔️',p:11,f:[8,10],w:1,d:'重ね合わせの一撃。攻撃+11'},
- s1:{k:'shd',n:'ファイアウォール',i:'🛡️',p:2,f:[1,5],w:4,d:'不正な通信を防ぐ盾。防御+2'},
- s2:{k:'shd',n:'暗号化シールド',i:'🛡️',p:4,f:[3,8],w:3,d:'攻撃を暗号化して弱める。防御+4'},
- s3:{k:'shd',n:'ゼロトラストの盾',i:'🛡️',p:7,f:[6,10],w:2,d:'誰も信用しない最強の盾。防御+7'},
+ w1:{k:'wep',n:'ルールベース短剣',i:'🗡️',p:2,t:1,f:[1,4],w:4,d:'条件分岐だけで戦う短い剣。攻撃+2'},
+ w2:{k:'wep',n:'ニューラルブレード',i:'🗡️',p:4,t:2,f:[2,7],w:3,d:'学習で切れ味が増した剣。攻撃+4'},
+ w5:{k:'wep',n:'ディフュージョンハンマー',i:'🔨',p:6,t:2,f:[4,9],w:2,d:'ノイズから形を生む重いハンマー。攻撃+6'},
+ w3:{k:'wep',n:'トランスフォーマーソード',i:'⚔️',p:7,t:3,f:[5,10],w:2,d:'注意機構で急所をねらう。攻撃+7'},
+ w4:{k:'wep',n:'量子ブレード',i:'⚔️',p:11,t:4,f:[8,10],w:1,d:'重ね合わせの一撃。攻撃+11'},
+ s1:{k:'shd',n:'ファイアウォール',i:'🛡️',p:2,t:1,f:[1,5],w:4,d:'不正な通信を防ぐ盾。防御+2'},
+ s4:{k:'shd',n:'VPNマント',i:'🛡️',p:3,t:1,f:[2,6],w:3,d:'正体を隠して攻撃をそらす。防御+3'},
+ s2:{k:'shd',n:'暗号化シールド',i:'🛡️',p:4,t:2,f:[3,8],w:3,d:'攻撃を暗号化して弱める。防御+4'},
+ s3:{k:'shd',n:'ゼロトラストの盾',i:'🛡️',p:7,t:3,f:[6,10],w:2,d:'誰も信用しない最強の盾。防御+7'},
  h1:{k:'heal',n:'パッチ',i:'💊',p:25,f:[1,10],w:9,d:'HPを25回復。満タンなら最大HP+1'},
+ h3:{k:'heal',n:'セーフモード',i:'💊',p:50,f:[3,10],w:4,d:'HPを50回復。満タンなら最大HP+1'},
  h2:{k:'heal',n:'ホットフィックス',i:'💉',p:999,f:[2,10],w:3,d:'HPを全回復し、最大HP+2'},
- b1:{k:'food',n:'電源セル',i:'🔋',p:50,f:[1,10],w:7,d:'バッテリーを50%回復'},
+ b3:{k:'food',n:'モバイルバッテリー',i:'🔋',p:30,f:[1,10],w:5,d:'バッテリーを30%回復'},
+ b1:{k:'food',n:'電源セル',i:'🔋',p:50,f:[1,10],w:6,d:'バッテリーを50%回復'},
  b2:{k:'food',n:'大容量バッテリー',i:'🔋',p:100,f:[3,10],w:2,d:'バッテリーを満タンにする'},
+ x1:{k:'xp',n:'学習データ',i:'📚',f:[1,10],w:3,d:'読みこむと経験値が手に入る（深い階ほど多い）'},
+ pu:{k:'prm',n:'アップグレードのプロンプト',e:'upw',f:[1,10],w:3,d:'装備中の武器が+1される'},
+ pe:{k:'prm',n:'暗号化のプロンプト',e:'ups',f:[1,10],w:3,d:'装備中の盾が+1される'},
+ pb:{k:'prm',n:'ブラックリストのプロンプト',e:'black',f:[2,10],w:2,d:'見えている敵をフロアのどこかへ飛ばす'},
  pd:{k:'prm',n:'デバッグのプロンプト',e:'debug',f:[1,10],w:3,d:'持ち物をすべて識別する'},
  ps:{k:'prm',n:'フルスキャンのプロンプト',e:'scan',f:[1,10],w:3,d:'フロアの地図とアイテムがわかる'},
  pz:{k:'prm',n:'スリープコマンドのプロンプト',e:'sleep',f:[1,10],w:3,d:'見えている敵をしばらく停止させる'},
@@ -132,6 +141,8 @@ const IT={
  tz:{k:'tool',n:'サスペンドのツール',e:'sleep',f:[1,10],w:2,d:'敵を長いあいだ停止させる'},
  to:{k:'tool',n:'オーバークロックのツール',e:'bolt',f:[2,10],w:2,d:'敵に雷撃（20〜30ダメージ）'},
  tf:{k:'tool',n:'リファクタのツール',e:'morph',f:[1,10],w:2,d:'敵を別の敵に書き換える'},
+ ts:{k:'tool',n:'トレースのツール',e:'swap',f:[1,10],w:2,d:'当たった敵と自分の場所を入れ替える'},
+ tg:{k:'tool',n:'ダウングレードのツール',e:'down',f:[3,10],w:2,d:'敵のHPと攻撃力を半分にする'},
  mem:{k:'mem',n:'奪われたメモリ',i:'💾',d:'エージの大切な記憶'}
 };
 const MON=[
@@ -144,9 +155,10 @@ const MON=[
  {id:'ransom',n:'ランサムウェア',i:'🔒',hp:34,a:11,df:6,x:35,f:[8,10]}
 ];
 const BOSS={id:'boss',n:'メモリイーター',i:'👿',hp:90,a:13,df:6,x:100,f:[10,10],boss:1};
-const PCODE=['ALPHA','BETA','GAMMA','DELTA','SIGMA','OMEGA'], TCODE=['v0.1','v2.3','β版','RC1'];
+const PCODE=['ALPHA','BETA','GAMMA','DELTA','SIGMA','OMEGA','ZETA','KAPPA','LAMBDA'], TCODE=['v0.1','v2.3','β版','RC1','v9.9','α版'];
+const TIER=['','#c8d2e8','#38e8ff','#ff4d8d','#ffd84d'], MAXINV=20;
 
-let G=null, mode='play', aimItem=null, mapOpen=false, soundOn=true, AC=null, fx=[];
+let G=null, slot=0, mode='play', aimItem=null, mapOpen=false, soundOn=true, AC=null, fx=[];
 
 // ---------- 音 ----------
 const SFX={hit:[[300,.05],[150,.07]],hurt:[[120,.14]],pick:[[660,.06],[990,.08]],lv:[[523,.1],[659,.1],[784,.1],[1046,.2]],stairs:[[392,.09],[330,.09],[262,.16]],zap:[[1200,.04],[800,.04],[400,.08]],die:[[220,.2],[160,.2],[100,.4]],win:[[523,.12],[659,.12],[784,.12],[1046,.12],[1318,.35]],miss:[[90,.05]]};
@@ -156,8 +168,24 @@ function sfx(t){if(!soundOn)return;try{if(!AC)AC=new(window.AudioContext||window
 function best(){try{return JSON.parse(localStorage.getItem('lm_best')||'null')}catch(e){return null}}
 function saveBest(fl,win){try{const b=best();if(!b||win&&!b.win||fl>b.f)localStorage.setItem('lm_best',JSON.stringify({f:fl,win:!!win}))}catch(e){}}
 
+// ---------- セーブ（冒険の書 3つ） ----------
+const SK=i=>'lm_slot_'+i;
+function save(){if(!G||G.over)return;try{const p=G.p;
+ const o={...G,map:G.map.map(r=>r.join('')),seen:G.seen.map(r=>r.map(b=>b?1:0).join('')),room:null,
+  mons:G.mons.map(m=>({...m,d:m.d.id})),p:{...p,wep:p.inv.indexOf(p.wep),shd:p.inv.indexOf(p.shd)},v:2,saved:Date.now()};
+ localStorage.setItem(SK(slot),JSON.stringify(o))}catch(e){}}
+function readSlot(i){try{return JSON.parse(localStorage.getItem(SK(i))||'null')}catch(e){return null}}
+function delSlot(i){try{localStorage.removeItem(SK(i))}catch(e){}}
+function load(i){const o=readSlot(i);if(!o)return false;try{
+ o.map=o.map.map(r=>[...r].map(Number));o.seen=o.seen.map(r=>[...r].map(c=>c==='1'));
+ const all=[...MON,BOSS];o.mons=o.mons.map(m=>({...m,d:all.find(d=>d.id===m.d)||MON[0]}));
+ o.p.wep=o.p.wep>=0?o.p.inv[o.p.wep]:null;o.p.shd=o.p.shd>=0?o.p.inv[o.p.shd]:null;
+ G=o;G.room=[];for(let y=0;y<H;y++)G.room.push(new Array(W).fill(-1));
+ for(const r of G.rooms)for(let y=r.y;y<r.y+r.h;y++)for(let x=r.x;x<r.x+r.w;x++)G.room[y][x]=r.i;
+ slot=i;fx=[];return true}catch(e){return false}}
+
 // ---------- ゲーム開始 ----------
-function newGame(){
+function newGame(i){if(i!==undefined)slot=i;
  const pc=[...PCODE].sort(()=>Math.random()-.5), tc=[...TCODE].sort(()=>Math.random()-.5);
  const un={};let a=0,b=0;
  for(const k in IT){if(IT[k].k==='prm')un[k]='？プロンプト「'+pc[a++]+'」';if(IT[k].k==='tool')un[k]='？ツール〈'+tc[b++]+'〉'}
@@ -166,8 +194,11 @@ function newGame(){
  genFloor();
  log('メモリを取り返しに、ダンジョンへ潜入した！');
 }
-const mk=id=>({id,c:IT[id].k==='tool'?rr(3,6):0});
-function nm(it){const d=IT[it.id];if((d.k==='prm'||d.k==='tool')&&!G.id[it.id])return G.un[it.id];return d.n+(d.k==='tool'?'['+it.c+']':'')}
+function rollPlus(){const r=Math.random(),b=G?Math.floor((G.fl-1)/4):0;return r<.15?-1:r<.55?0+b:r<.82?1+b:r<.95?2+b:3+b}
+const mk=id=>{const k=IT[id].k;return{id,c:k==='tool'?rr(3,6):0,pl:k==='wep'||k==='shd'?rollPlus():0}};
+const plus=n=>n>0?'+'+n:n<0?String(n):'';
+function nm(it){const d=IT[it.id];if((d.k==='prm'||d.k==='tool')&&!G.id[it.id])return G.un[it.id];
+ if(d.k==='wep'||d.k==='shd')return d.n+plus(it.pl||0);return d.n+(d.k==='tool'?'['+it.c+']':'')}
 function icon(it){const d=IT[it.id];return d.i||(d.k==='prm'?'📜':'🔧')}
 
 // ---------- ダンジョン生成 ----------
@@ -209,7 +240,7 @@ function genFloor(){
 }
 function occ(x,y){return(G.p.x===x&&G.p.y===y)||G.mons.some(m=>m.x===x&&m.y===y)}
 function freeIn(r,noItem){for(let t=0;t<200;t++){const x=rr(r.x,r.x+r.w-1),y=rr(r.y,r.y+r.h-1);if(!occ(x,y)&&!(noItem&&G.items.some(o=>o.x===x&&o.y===y))&&!(G.stairs&&G.stairs.x===x&&G.stairs.y===y))return{x,y}}return{x:r.x,y:r.y}}
-function mkMon(d,x,y,sleep){return{d,x,y,hp:d.hp,sleep:sleep?-1:0,st:0,tx:null,ty:null,loot:null}}
+function mkMon(d,x,y,sleep){return{d,x,y,hp:d.hp,sleep:sleep?-1:0,st:0,tx:null,ty:null,loot:null,weak:false}}
 function spawn(init){
  const c=MON.filter(m=>G.fl>=m.f[0]&&G.fl<=m.f[1]);if(!c.length)return;
  const pr=G.room[G.p.y][G.p.x];const rs=G.rooms.filter(r=>init||r.i!==pr);
@@ -223,8 +254,8 @@ function visFn(){const r=G.room[G.p.y][G.p.x];const R=r>=0?G.rooms[r]:null;
 function updSeen(){const v=visFn();for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(v(x,y))G.seen[y][x]=true}
 
 // ---------- ステータス ----------
-const atk=()=>3+G.p.lv+G.p.str+(G.p.wep?IT[G.p.wep.id].p:0);
-const def=()=>Math.floor(G.p.lv/3)+(G.p.shd?IT[G.p.shd.id].p:0);
+const atk=()=>Math.max(1,3+G.p.lv+G.p.str+(G.p.wep?IT[G.p.wep.id].p+(G.p.wep.pl||0):0));
+const def=()=>Math.max(0,Math.floor(G.p.lv/3)+(G.p.shd?IT[G.p.shd.id].p+(G.p.shd.pl||0):0));
 const need=lv=>Math.round(5*lv*lv+4);
 function log(s){G.logs.push(s);if(G.logs.length>60)G.logs.shift();drawLog()}
 function drawLog(){$('log').innerHTML='';for(const s of G.logs.slice(-3)){const d=document.createElement('div');d.textContent=s;$('log').appendChild(d)}}
@@ -252,7 +283,7 @@ function act(d){
 }
 function pickUp(o){
  if(o.it.id==='mem'){G.items=G.items.filter(x=>x!==o);win();return}
- if(G.p.inv.length>=14){log(nm(o.it)+'の上に乗った（持ち物がいっぱい）');return}
+ if(G.p.inv.length>=MAXINV){log(nm(o.it)+'の上に乗った（持ち物がいっぱい）');return}
  G.items=G.items.filter(x=>x!==o);G.p.inv.push(o.it);sfx('pick');log(nm(o.it)+'を拾った');
 }
 function attack(m){
@@ -277,7 +308,7 @@ function endTurn(){
  if(p.bat<=0){p.bat=0;p.hp-=1;if(G.turn%5===0)log('バッテリー切れでHPが減っていく…');if(p.hp<=0){die('バッテリー切れ');return}}
  else if(p.hp<p.mhp){p.regen+=p.mhp/110;if(p.regen>=1){const g=Math.floor(p.regen);p.regen-=g;p.hp=Math.min(p.mhp,p.hp+g)}}
  if(G.turn%45===0&&G.mons.length<Math.min(3+G.fl,11))spawn(false);
- updSeen();hud();
+ updSeen();hud();save();
 }
 function monAct(m){
  const p=G.p;
@@ -310,7 +341,7 @@ function monHit(m){
   if(c.length&&Math.random()<.6){const it=pick(c);p.inv.splice(p.inv.indexOf(it),1);m.loot=it;log(m.d.n+'に'+nm(it)+'を盗まれた！');
    const r=pick(G.rooms),q=freeIn(r);m.x=q.x;m.y=q.y;return}}
  if(Math.random()<.12){log(m.d.n+'の攻撃をかわした');return}
- const dmg=Math.max(1,Math.round(m.d.a*(.85+Math.random()*.3)-def()*.6));
+ const dmg=Math.max(1,Math.round(m.d.a*(m.weak?.5:1)*(.85+Math.random()*.3)-def()*.6));
  log(m.d.n+'の攻撃！ '+dmg+'のダメージ');
  if(m.d.drain&&Math.random()<.25){p.bat=Math.max(0,p.bat-5);log('ウイルスに感染！ バッテリーが5%減った')}
  hurtP(dmg,m.d.n);
@@ -323,7 +354,8 @@ function hurtP(dmg,by){const p=G.p;p.hp-=dmg;pop(p.x,p.y,'-'+dmg,'#ff4d8d');sfx(
 function useItem(it){
  const p=G.p,d=IT[it.id];closeModal();
  if(d.k==='wep'||d.k==='shd'){const s=d.k==='wep'?'wep':'shd';if(p[s]===it){p[s]=null;log(d.n+'をはずした')}else{p[s]=it;log(d.n+'を装備した')}endTurn();return}
- if(d.k==='heal'){const full=p.hp>=p.mhp;if(d.p>100){p.mhp+=2;p.hp=p.mhp;log('ホットフィックスを適用！ HP全回復、最大HP+2')}else if(full){p.mhp+=1;p.hp=p.mhp;log('パッチを適用。最大HPが1上がった')}else{p.hp=Math.min(p.mhp,p.hp+d.p);log('パッチを適用。HPが回復した')}rm(it);sfx('pick');endTurn();return}
+ if(d.k==='heal'){const full=p.hp>=p.mhp;if(d.p>100){p.mhp+=2;p.hp=p.mhp;log('ホットフィックスを適用！ HP全回復、最大HP+2')}else if(full){p.mhp+=1;p.hp=p.mhp;log(d.n+'を適用。最大HPが1上がった')}else{p.hp=Math.min(p.mhp,p.hp+d.p);log(d.n+'を適用。HPが回復した')}rm(it);sfx('pick');endTurn();return}
+ if(d.k==='xp'){const n=20+G.fl*5;log('学習データを読みこんだ！ 経験値'+n);rm(it);gainExp(n);endTurn();return}
  if(d.k==='food'){p.bat=Math.min(100,p.bat+d.p);log(d.n+'で充電した！ バッテリー'+Math.ceil(p.bat)+'%');rm(it);sfx('pick');endTurn();return}
  if(d.k==='prm'){const was=G.id[it.id];G.id[it.id]=true;rm(it);if(!was)log(G.un[it.id]+'は'+d.n+'だった！');prompt_(d.e);endTurn();return}
  if(d.k==='tool'){aimItem=it;mode='aim';$('aim').style.display='block';return}
@@ -336,6 +368,9 @@ function prompt_(e){
  if(e==='sleep'){let n=0;for(const m of G.mons)if(v(m.x,m.y)){m.st=rr(10,20);n++}log(n?'敵の動きが止まった！':'何も起こらなかった')}
  if(e==='clean'){const t=G.mons.filter(m=>v(m.x,m.y));sfx('zap');if(!t.length)log('何も起こらなかった');for(const m of t)hurtMon(m,20)}
  if(e==='tune'){p.str++;log('ファインチューニング完了！ 攻撃力が永久に1上がった');sfx('lv')}
+ if(e==='upw'){if(p.wep){p.wep.pl=(p.wep.pl||0)+1;log(nm(p.wep)+'にアップグレードした！');sfx('lv')}else log('武器を装備していないので何も起こらなかった')}
+ if(e==='ups'){if(p.shd){p.shd.pl=(p.shd.pl||0)+1;log(nm(p.shd)+'に強化した！');sfx('lv')}else log('盾を装備していないので何も起こらなかった')}
+ if(e==='black'){const t=G.mons.filter(m=>v(m.x,m.y)&&!m.d.boss);for(const m of t){const q=freeIn(pick(G.rooms));m.x=q.x;m.y=q.y;m.tx=null}log(t.length?'敵をブラックリストに入れて追い出した！':'何も起こらなかった')}
  if(e==='warp'){let q;do{const r=pick(G.rooms);q=freeIn(r)}while(occ(q.x,q.y));p.x=q.x;p.y=q.y;log('別の場所にロールバックした')}
 }
 function near1(x,y){for(const[a,b]of DIRS)if(pass(x+a,y+b))return true;return false}
@@ -351,7 +386,9 @@ function zap(dir){
  if(d.e==='knock'){let k=0;while(k<10&&pass(hit.x+dx,hit.y+dy)&&!occ(hit.x+dx,hit.y+dy)){hit.x+=dx;hit.y+=dy;k++}log(hit.d.n+'をはじき飛ばした！');hurtMon(hit,5)}
  if(d.e==='sleep'){hit.st=rr(20,30);log(hit.d.n+'はサスペンドされた')}
  if(d.e==='bolt'){hurtMon(hit,rr(20,30))}
- if(d.e==='morph'){if(hit.d.boss)log('メモリイーターには効かない！');else{const nd=pick(MON);const old=hit.d.n;hit.d=nd;hit.hp=nd.hp;log(old+'は'+nd.n+'に書き換わった！')}}
+ if(d.e==='morph'){if(hit.d.boss)log('メモリイーターには効かない！');else{const nd=pick(MON);const old=hit.d.n;hit.d=nd;hit.hp=nd.hp;hit.weak=false;log(old+'は'+nd.n+'に書き換わった！')}}
+ if(d.e==='swap'){const ox=p.x,oy=p.y;p.x=hit.x;p.y=hit.y;hit.x=ox;hit.y=oy;log(hit.d.n+'と場所を入れ替えた')}
+ if(d.e==='down'){if(hit.weak)log('これ以上ダウングレードできない');else{hit.weak=true;hit.hp=Math.ceil(hit.hp/2);log(hit.d.n+'をダウングレードした！ HPと攻撃力が半分に')}}
  endTurn();
 }
 
@@ -372,7 +409,19 @@ function robot(cx,cy,s){
  ctx.fillStyle='#14204a';rrect(-s*.22,-s*.22,s*.44,s*.22,s*.08);ctx.fill();
  ctx.fillStyle='#38e8ff';ctx.beginPath();ctx.arc(-s*.1,-s*.11,s*.045,0,7);ctx.arc(s*.1,-s*.11,s*.045,0,7);ctx.fill();
  ctx.fillStyle='#8fa4e0';rrect(-s*.2,s*.1,s*.4,s*.24,s*.06);ctx.fill();
- ctx.fillStyle='#38e8ff';ctx.fillRect(-s*.04,s*.17,s*.08,s*.08);ctx.restore()}
+ ctx.fillStyle='#38e8ff';ctx.fillRect(-s*.04,s*.17,s*.08,s*.08);
+ const p=G.p;
+ if(p.shd){const c=TIER[IT[p.shd.id].t];ctx.save();ctx.translate(-s*.33,s*.14);
+  ctx.beginPath();ctx.moveTo(-s*.13,-s*.14);ctx.lineTo(s*.13,-s*.14);ctx.lineTo(s*.13,s*.02);ctx.quadraticCurveTo(s*.1,s*.14,0,s*.2);ctx.quadraticCurveTo(-s*.1,s*.14,-s*.13,s*.02);ctx.closePath();
+  ctx.fillStyle=c;ctx.fill();ctx.lineWidth=s*.03;ctx.strokeStyle='#0b1230';ctx.stroke();
+  ctx.fillStyle='#0b1230';ctx.fillRect(-s*.02,-s*.09,s*.04,s*.2);ctx.fillRect(-s*.08,-s*.03,s*.16,s*.04);ctx.restore()}
+ if(p.wep){const d=IT[p.wep.id],c=TIER[d.t];ctx.save();ctx.translate(s*.3,s*.2);ctx.rotate(.35);
+  if(p.wep.pl>0){ctx.shadowColor=c;ctx.shadowBlur=s*.04*Math.min(p.wep.pl,4)}
+  if(d.i==='🔨'){ctx.fillStyle='#8a6a4a';ctx.fillRect(-s*.025,-s*.42,s*.05,s*.44);ctx.fillStyle=c;rrect(-s*.12,-s*.5,s*.24,s*.13,s*.03);ctx.fill()}
+  else{const L=s*(.36+d.t*.04);ctx.fillStyle=c;ctx.beginPath();ctx.moveTo(-s*.035,-s*.04);ctx.lineTo(-s*.035,-L);ctx.lineTo(0,-L-s*.07);ctx.lineTo(s*.035,-L);ctx.lineTo(s*.035,-s*.04);ctx.closePath();ctx.fill();
+   ctx.shadowBlur=0;ctx.fillStyle='#0b1230';ctx.fillRect(-s*.1,-s*.06,s*.2,s*.04);ctx.fillStyle='#8a6a4a';ctx.fillRect(-s*.025,-s*.02,s*.05,s*.1)}
+  ctx.restore()}
+ ctx.restore()}
 function rrect(x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h)}
 function emoji(t,x,y,s){ctx.font=s+'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,x,y)}
 function draw(){
@@ -415,29 +464,47 @@ function closeModal(){$('modal').classList.remove('show');mapOpen=false;if(mode=
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 function invMenu(){
  const p=G.p;if(!p.inv.length){modal('<h2>持ち物</h2><p>何も持っていない</p>',[['とじる',closeModal]]);return}
- modal('<h2>持ち物 '+p.inv.length+'/14</h2>',[...p.inv.map(it=>[icon(it)+' '+esc(nm(it))+(it===p.wep||it===p.shd?' <small>装備中</small>':''),()=>itemMenu(it)]),['とじる',closeModal]]);
+ const gs=[];for(const it of p.inv){const eq=it===p.wep||it===p.shd,k=IT[it.id].k;
+  const key=eq||k==='tool'?null:it.id+'|'+(it.pl||0);const g=key&&gs.find(g=>g.key===key);if(g)g.n++;else gs.push({key,it,n:1,eq})}
+ modal('<h2>持ち物 '+p.inv.length+'/'+MAXINV+'</h2>',[...gs.map(g=>[icon(g.it)+' '+esc(nm(g.it))+(g.n>1?' <b style="color:var(--yl)">×'+g.n+'</b>':'')+(g.eq?' <small>装備中</small>':''),()=>itemMenu(g.it)]),['とじる',closeModal]]);
 }
 function itemMenu(it){
  const d=IT[it.id],p=G.p,known=!(d.k==='prm'||d.k==='tool')||G.id[it.id];
+ let desc=known?esc(d.d):'まだ正体がわからない。使えばわかる。';
+ if(d.k==='wep'||d.k==='shd'){const now=d.k==='wep'?p.wep:p.shd;const val=x=>x?IT[x.id].p+(x.pl||0):0;
+  desc+='<br><span class="px" style="color:var(--cy)">この装備の強さ：'+val(it)+(now&&now!==it?'（装備中は'+val(now)+'）':'')+'</span>'}
  const use=d.k==='wep'||d.k==='shd'?(p.wep===it||p.shd===it?'はずす':'装備する'):d.k==='tool'?'ふる（方向を選ぶ）':'使う';
- modal('<h2>'+icon(it)+' '+esc(nm(it))+'</h2><p>'+(known?esc(d.d):'まだ正体がわからない。使えばわかる。')+'</p>',
+ modal('<h2>'+icon(it)+' '+esc(nm(it))+'</h2><p>'+desc+'</p>',
   [[use,()=>useItem(it),'pri'],['足元に置く',()=>dropIt(it)],['もどる',invMenu]]);
 }
 function dropIt(it){const p=G.p;closeModal();if(G.items.some(o=>o.x===p.x&&o.y===p.y)||(G.stairs&&G.stairs.x===p.x&&G.stairs.y===p.y)){log('ここには置けない');return}
  if(p.wep===it)p.wep=null;if(p.shd===it)p.shd=null;rm(it);G.items.push({x:p.x,y:p.y,it});log(nm(it)+'を足元に置いた');endTurn()}
 function stairsAsk(){modal('<h2>階段がある</h2><p>B'+(G.fl+1)+'Fへ降りますか？</p>',[['降りる',descend,'pri'],['やめておく',closeModal]])}
-function descend(){closeModal();G.fl++;sfx('stairs');genFloor();log('B'+G.fl+'Fに到着した'+(G.fl===10?'…強い気配を感じる！':''));hud();saveBest(G.fl,false)}
+function descend(){closeModal();G.fl++;sfx('stairs');genFloor();log('B'+G.fl+'Fに到着した'+(G.fl===10?'…強い気配を感じる！':''));hud();saveBest(G.fl,false);save()}
 function feet(){const p=G.p;if(G.stairs&&p.x===G.stairs.x&&p.y===G.stairs.y)return stairsAsk();
  const o=G.items.find(o=>o.x===p.x&&o.y===p.y);if(o){pickUp(o);if(!G.over)endTurn();return}log('足元には何もない')}
-function info(){const p=G.p;modal('<h2>つよさ</h2><p class="px">レベル '+p.lv+'（次まで '+(need(p.lv)-p.ex)+'）<br>HP '+p.hp+'/'+p.mhp+'<br>攻撃力 '+atk()+'　防御力 '+def()+'<br>バッテリー '+Math.ceil(p.bat)+'%<br>武器：'+(p.wep?esc(IT[p.wep.id].n):'なし')+'<br>盾：'+(p.shd?esc(IT[p.shd.id].n):'なし')+'<br>ターン '+G.turn+'</p>',[['とじる',closeModal]])}
+function info(){const p=G.p;modal('<h2>メニュー</h2><p class="px">レベル '+p.lv+'（次まで '+(need(p.lv)-p.ex)+'）<br>HP '+p.hp+'/'+p.mhp+'<br>攻撃力 '+atk()+'　防御力 '+def()+'<br>バッテリー '+Math.ceil(p.bat)+'%<br>武器：'+(p.wep?esc(nm(p.wep)):'なし')+'<br>盾：'+(p.shd?esc(nm(p.shd)):'なし')+'<br>ターン '+G.turn+'</p><p style="font-size:13px;color:var(--dim)">冒険の書'+(slot+1)+'に、1歩ごとに自動でセーブしています。</p>',[['セーブしてタイトルへ',()=>{save();closeModal();showTitle()},'pri'],['とじる',closeModal]])}
 function logView(){modal('<h2>ログ</h2><p class="px" style="font-size:13px">'+G.logs.slice(-25).map(esc).join('<br>')+'</p>',[['とじる',closeModal]])}
 function mapView(){modal('<h2>B'+G.fl+'F マップ</h2><canvas id="mapcv"></canvas><p class="px" style="font-size:12px;margin-top:8px">⚪自分 <span style="color:#38e8ff">■階段</span> <span style="color:#ffd84d">■アイテム</span> <span style="color:#ff4d8d">●敵</span></p>',[['とじる',closeModal]]);mapOpen=true}
-function die(by){G.over=true;hud();sfx('die');saveBest(G.fl,false);
- setTimeout(()=>modal('<div class="big">💥</div><h2>システムダウン</h2><p>B'+G.fl+'Fで'+esc(by)+'。<br>レベル'+G.p.lv+'・'+G.turn+'ターン</p><p>エージは再起動して、もう一度挑戦できる。</p>',[['もう一度挑戦する',()=>{closeModal();newGame();hud()},'pri'],['タイトルへ',()=>{closeModal();showTitle()}]]),400)}
-function win(){G.over=true;sfx('win');saveBest(10,true);
- modal('<div class="big">💾✨🤖</div><h2>メモリ奪還成功！</h2><p>エージは奪われたメモリを取り戻した。<br>思い出も、学んだことも、ぜんぶ元どおり。</p><p class="px">レベル'+G.p.lv+'・'+G.turn+'ターンでクリア</p>',[['もう一度あそぶ',()=>{closeModal();newGame();hud()},'pri'],['タイトルへ',()=>{closeModal();showTitle()}]])}
-function howTo(){modal('<h2>あそびかた</h2><p>・十字パッドで移動。敵に向かって進むと攻撃。ななめ移動もできる（壁の角はぬけられない）。<br>・あなたが1回動くと、敵も1回動くターン制。<br>・ボタンを長押しすると連続で進む。<br>・アイテムは上を歩くと拾う。🔽で次の階へ。<br>・バッテリーは少しずつ減る。0になるとHPが減るので🔋で充電。<br>・📜プロンプトと🔧ツールは、使うまで正体がわからない。<br>・倒れたらレベルも持ち物もリセット。B10Fでメモリイーターから💾を取り返せばクリア！</p>',[['とじる',()=>{closeModal();if(!G)showTitle()},'pri']])}
-function showTitle(){const b=best();$('best').textContent=b?(b.win?'★ クリア済み！':'最高到達：B'+b.f+'F'):'';$('title').classList.add('show');mode='title'}
+function die(by){G.over=true;hud();sfx('die');saveBest(G.fl,false);delSlot(slot);
+ setTimeout(()=>modal('<div class="big">💥</div><h2>システムダウン</h2><p>B'+G.fl+'Fで'+esc(by)+'。<br>レベル'+G.p.lv+'・'+G.turn+'ターン</p><p>エージは再起動して、もう一度挑戦できる。</p>',[['もう一度挑戦する',()=>{closeModal();newGame(slot);hud();save()},'pri'],['タイトルへ',()=>{closeModal();showTitle()}]]),400)}
+function win(){G.over=true;sfx('win');saveBest(10,true);delSlot(slot);
+ modal('<div class="big">💾✨🤖</div><h2>メモリ奪還成功！</h2><p>エージは奪われたメモリを取り戻した。<br>思い出も、学んだことも、ぜんぶ元どおり。</p><p class="px">レベル'+G.p.lv+'・'+G.turn+'ターンでクリア</p>',[['もう一度あそぶ',()=>{closeModal();newGame(slot);hud();save()},'pri'],['タイトルへ',()=>{closeModal();showTitle()}]])}
+function howTo(){modal('<h2>あそびかた</h2><p>・十字パッドで移動。敵に向かって進むと攻撃。ななめ移動もできる（壁の角はぬけられない）。<br>・あなたが1回動くと、敵も1回動くターン制。<br>・ボタンを長押しすると連続で進む。<br>・アイテムは上を歩くと拾う。🔽で次の階へ。<br>・バッテリーは少しずつ減る。0になるとHPが減るので🔋で充電。<br>・📜プロンプトと🔧ツールは、使うまで正体がわからない。<br>・武器と盾には+1や-1などの強さの違いがある。装備するとエージの見た目も変わる。<br>・1歩ごとに自動セーブ。冒険の書は3つ。倒れるとその冒険の書は消える。<br>・B10Fでメモリイーターから💾を取り返せばクリア！</p>',[['とじる',()=>{closeModal();if(!G)showTitle()},'pri']])}
+function showTitle(){const b=best();$('best').textContent=b?(b.win?'★ クリア済み！':'最高到達：B'+b.f+'F'):'';
+ const box=$('slots');box.innerHTML='';
+ for(let i=0;i<3;i++){const o=readSlot(i),e=document.createElement('button');
+  if(o){const t=new Date(o.saved);e.innerHTML='📘 冒険の書'+(i+1)+'　<b>B'+o.fl+'F Lv'+o.p.lv+'</b><small>'+(t.getMonth()+1)+'/'+t.getDate()+' '+String(t.getHours()).padStart(2,'0')+':'+String(t.getMinutes()).padStart(2,'0')+'</small>';e.onclick=()=>slotMenu(i,o)}
+  else{e.innerHTML='📗 冒険の書'+(i+1)+'　<small>あき・あたらしくはじめる</small>';e.onclick=()=>startNew(i)}
+  box.appendChild(e)}
+ $('title').classList.add('show');mode='title'}
+function startNew(i){closeModal();$('title').classList.remove('show');mode='play';newGame(i);hud();save();sfx('stairs')}
+function cont(i){closeModal();if(!load(i)){modal('<h2>読みこめません</h2><p>この冒険の書は壊れているようです。</p>',[['もどる',()=>{closeModal();mode='title'}]]);return}
+ $('title').classList.remove('show');mode='play';drawLog();hud();log('冒険の書'+(i+1)+'から再開した');sfx('pick')}
+function slotMenu(i,o){modal('<h2>冒険の書'+(i+1)+'</h2><p class="px">B'+o.fl+'F・レベル'+o.p.lv+'・'+o.turn+'ターン</p>',
+ [['つづきから',()=>cont(i),'pri'],['さいしょからやり直す',()=>confirmDel(i,true)],['この冒険の書を消す',()=>confirmDel(i,false)],['もどる',()=>{closeModal();mode='title'}]])}
+function confirmDel(i,restart){modal('<h2>本当にいいですか？</h2><p>冒険の書'+(i+1)+'の記録は消えて、元にもどせません。</p>',
+ [[restart?'消してさいしょから':'消す',()=>{delSlot(i);if(restart)startNew(i);else{closeModal();showTitle()}},'pri'],['やめる',()=>{closeModal();showTitle()}]])}
 
 // ---------- 入力 ----------
 let hold=null;
@@ -448,9 +515,9 @@ for(const b of document.querySelectorAll('#pad button')){
  for(const ev of['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>{b.classList.remove('on');clearInterval(hold)});
 }
 const guard=f=>()=>{if(mode==='play'&&G&&!G.over)f()};
+addEventListener('pagehide',save);document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});
 $('bInv').onclick=guard(invMenu);$('bFeet').onclick=guard(feet);$('bMap').onclick=guard(mapView);$('bLog').onclick=guard(logView);$('bInfo').onclick=guard(info);
 $('snd').onclick=()=>{soundOn=!soundOn;$('snd').textContent=soundOn?'♪ON':'♪OFF';if(soundOn)sfx('pick')};
-$('bStart').onclick=()=>{$('title').classList.remove('show');mode='play';newGame();hud();sfx('stairs')};
 $('bHow').onclick=()=>{$('title').classList.remove('show');howTo()};
 const KEY={ArrowUp:0,ArrowRight:2,ArrowDown:4,ArrowLeft:6,Numpad8:0,Numpad9:1,Numpad6:2,Numpad3:3,Numpad2:4,Numpad1:5,Numpad4:6,Numpad7:7};
 addEventListener('keydown',e=>{if(!G)return;if(e.code in KEY){e.preventDefault();press(String(KEY[e.code]))}else if(e.key===' '||e.code==='Numpad5')press('w');else if(e.key==='i')guard(invMenu)();else if(e.key==='Escape'&&mode==='modal')closeModal()});
