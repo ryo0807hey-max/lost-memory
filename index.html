@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="theme-color" content="#070b1a">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="ロストメモリー">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<title>ロスト・メモリー</title>
+<meta name="claude:search" content="A turn-based roguelike dungeon game for iPhone in which an AI agent descends ten randomly generated floors to recover its stolen memory. The player moves on a grid with an on-screen pad, fights bugs and viruses, levels up, manages battery, and uses unidentified AI-themed items such as prompts and tools. Dark circuit-board look with neon cyan accents, like a mystery-dungeon style game.">
+<style>
+/* VOICE: 夜のサーバールームを冒険する、少しかわいいレトロゲーム
+   IDEA: 携帯ゲーム機の筐体。上に画面、下に十字パッドとボタン
+   PICTURE: 回路基板のダンジョンを歩くロボット（キャンバス描画）
+   COLOUR and TYPE: 深い藍 #070b1a、シアン #38e8ff、警告のマゼンタ #ff4d8d / DotGothic16 + M PLUS Rounded 1c
+   LAYOUT: ステータス帯 → 画面 → ログ → 操作部、縦一列 */
+:root{--bg:#070b1a;--panel:#0f1630;--line:#22305e;--ink:#e6f1ff;--dim:#7f8db8;--cy:#38e8ff;--mg:#ff4d8d;--yl:#ffd84d;--gr:#5dff9e}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:15px/1.5 "M PLUS Rounded 1c","Hiragino Maru Gothic ProN",sans-serif;overflow:hidden;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.px{font-family:"DotGothic16","Hiragino Kaku Gothic ProN",monospace}
+button{font:inherit;color:inherit;cursor:pointer}
+</style>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DotGothic16&family=M+PLUS+Rounded+1c:wght@500;800&display=swap" rel="stylesheet">
+</head>
+<body>
+<style>
+#app{height:100dvh;display:flex;flex-direction:column;max-width:520px;margin:0 auto;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+#stat{display:flex;gap:10px;align-items:center;padding:8px 12px;background:var(--panel);border-bottom:1px solid var(--line);font-size:14px;flex-wrap:wrap}
+#stat b{color:var(--cy);font-weight:400}
+.bar{flex:1;min-width:70px;height:10px;background:#1a2346;border-radius:5px;overflow:hidden}
+.bar i{display:block;height:100%;background:var(--gr);transition:width .2s}
+#snd{margin-left:auto;background:none;border:1px solid var(--line);border-radius:8px;padding:2px 8px;font-size:13px}
+#view{flex:1;position:relative;background:#03050d}
+#cv{position:absolute;inset:0;width:100%;height:100%}
+#view.shake{animation:sh .18s}
+@keyframes sh{25%{transform:translate(-4px,2px)}50%{transform:translate(3px,-2px)}75%{transform:translate(-2px,1px)}}
+#log{height:66px;padding:6px 12px;background:var(--panel);border-top:1px solid var(--line);font-size:13px;line-height:1.45;overflow:hidden}
+#log div:last-child{color:#fff}#log div{color:var(--dim)}
+#ctl{display:grid;grid-template-columns:auto 1fr;gap:12px;padding:10px 12px 12px;background:linear-gradient(#0c1330,#070b1a)}
+#pad{display:grid;grid-template-columns:repeat(3,58px);grid-template-rows:repeat(3,52px);gap:5px}
+#pad button{background:#17214a;border:1px solid #2c3b78;border-radius:12px;font-size:20px;box-shadow:0 3px 0 #0a1030}
+#pad button:active,#pad button.on{transform:translateY(2px);box-shadow:none;background:#21306a}
+#pad .c{font-size:12px;color:var(--dim)}
+#side{display:grid;grid-template-columns:1fr 1fr;gap:6px;align-content:stretch}
+#side button{background:#121b3e;border:1px solid #2c3b78;border-radius:12px;font-size:14px;padding:6px 4px;box-shadow:0 3px 0 #0a1030}
+#side button:active{transform:translateY(2px);box-shadow:none}
+#side .main{grid-column:1/3;background:#0f3446;border-color:#2b8aa8;color:var(--cy)}
+#aim{position:absolute;left:50%;top:10px;transform:translateX(-50%);background:var(--mg);color:#fff;padding:4px 12px;border-radius:20px;font-size:13px;display:none}
+</style>
+<div id="app">
+ <div id="stat" class="px"><span id="sFloor">B1</span><span>Lv<b id="sLv">1</b></span><span>HP <b id="sHp">15/15</b></span><div class="bar"><i id="sHpBar"></i></div><span>🔋<b id="sBat">100</b>%</span><button id="snd" aria-label="音">♪ON</button></div>
+ <div id="view"><canvas id="cv"></canvas><div id="aim" class="px">方向をえらんでください</div></div>
+ <div id="log" class="px"></div>
+ <div id="ctl">
+  <div id="pad">
+   <button data-d="7">↖</button><button data-d="0">↑</button><button data-d="1">↗</button>
+   <button data-d="6">←</button><button data-d="w" class="c px">足踏み</button><button data-d="2">→</button>
+   <button data-d="5">↙</button><button data-d="4">↓</button><button data-d="3">↘</button>
+  </div>
+  <div id="side">
+   <button class="main px" id="bInv">持ち物</button>
+   <button class="px" id="bFeet">足元</button>
+   <button class="px" id="bMap">マップ</button>
+   <button class="px" id="bLog">ログ</button>
+   <button class="px" id="bInfo">つよさ</button>
+  </div>
+ </div>
+</div>
+
+<style>
+.ov{position:fixed;inset:0;background:rgba(3,5,13,.82);display:none;align-items:center;justify-content:center;padding:20px;z-index:10}
+.ov.show{display:flex}
+.box{width:100%;max-width:420px;max-height:80dvh;overflow:auto;background:var(--panel);border:2px solid var(--cy);border-radius:16px;padding:18px;box-shadow:0 0 30px rgba(56,232,255,.25)}
+.box h2{margin:0 0 10px;font:400 22px/1.2 "DotGothic16",monospace;color:var(--cy)}
+.box p{margin:0 0 10px;font-size:14px}
+.btns{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+.btns button{min-height:44px;background:#17214a;border:1px solid #2c3b78;border-radius:10px;text-align:left;padding:8px 12px;font-size:15px}
+.btns button.pri{background:var(--cy);color:#04111a;border:0;text-align:center;font-weight:800}
+.btns button small{color:var(--dim);margin-left:6px}
+#title .box{border-color:var(--mg);text-align:center}
+#title h1{font:400 34px/1.1 "DotGothic16",monospace;margin:6px 0 4px;color:#fff;text-shadow:0 0 12px var(--cy)}
+#title .sub{color:var(--cy);font-size:13px;margin-bottom:14px}
+#title .story{text-align:left;font-size:14px;background:#0a1024;border-radius:10px;padding:12px}
+.big{font-size:56px;line-height:1}
+#mapcv{width:100%;aspect-ratio:45/33;background:#03050d;border-radius:8px}
+</style>
+<div class="ov" id="title"><div class="box">
+ <div class="big">🤖💾</div>
+ <h1>ロスト・メモリー</h1>
+ <div class="sub px">AIエージェント、10階層の奪還</div>
+ <p class="story">ある夜、謎のハッカー集団がサーバーに侵入し、AIエージェント「エージ」の大切なメモリを奪っていった。<br><br>メモリは地下10階層のダンジョンの最深部、<b style="color:var(--mg)">メモリイーター</b>のもとにある。<br>バグやウイルスをたおしながら、メモリを取り返そう！</p>
+ <p id="best" class="px" style="color:var(--yl)"></p>
+ <div class="btns"><button class="pri" id="bStart">はじめる</button><button id="bHow">あそびかた</button></div>
+</div></div>
+<div class="ov" id="modal"><div class="box" id="mbox"></div></div>
+
+<script>
+{
+const $=id=>document.getElementById(id);
+const W=45,H=33,COLS=11;
+const rnd=n=>Math.floor(Math.random()*n), rr=(a,b)=>a+rnd(b-a+1), pick=a=>a[rnd(a.length)];
+const DIRS=[[0,-1],[1,-1],[1,0],[1,1],[0,1],[-1,1],[-1,0],[-1,-1]];
+const cheb=(a,b,c,d)=>Math.max(Math.abs(a-c),Math.abs(b-d));
+
+// ---------- データ ----------
+const IT={
+ w1:{k:'wep',n:'ルールベース短剣',i:'🗡️',p:2,f:[1,4],w:4,d:'条件分岐だけで戦う短い剣。攻撃+2'},
+ w2:{k:'wep',n:'ニューラルブレード',i:'🗡️',p:4,f:[2,7],w:3,d:'学習で切れ味が増した剣。攻撃+4'},
+ w3:{k:'wep',n:'トランスフォーマーソード',i:'⚔️',p:7,f:[5,10],w:2,d:'注意機構で急所をねらう。攻撃+7'},
+ w4:{k:'wep',n:'量子ブレード',i:'⚔️',p:11,f:[8,10],w:1,d:'重ね合わせの一撃。攻撃+11'},
+ s1:{k:'shd',n:'ファイアウォール',i:'🛡️',p:2,f:[1,5],w:4,d:'不正な通信を防ぐ盾。防御+2'},
+ s2:{k:'shd',n:'暗号化シールド',i:'🛡️',p:4,f:[3,8],w:3,d:'攻撃を暗号化して弱める。防御+4'},
+ s3:{k:'shd',n:'ゼロトラストの盾',i:'🛡️',p:7,f:[6,10],w:2,d:'誰も信用しない最強の盾。防御+7'},
+ h1:{k:'heal',n:'パッチ',i:'💊',p:25,f:[1,10],w:9,d:'HPを25回復。満タンなら最大HP+1'},
+ h2:{k:'heal',n:'ホットフィックス',i:'💉',p:999,f:[2,10],w:3,d:'HPを全回復し、最大HP+2'},
+ b1:{k:'food',n:'電源セル',i:'🔋',p:50,f:[1,10],w:7,d:'バッテリーを50%回復'},
+ b2:{k:'food',n:'大容量バッテリー',i:'🔋',p:100,f:[3,10],w:2,d:'バッテリーを満タンにする'},
+ pd:{k:'prm',n:'デバッグのプロンプト',e:'debug',f:[1,10],w:3,d:'持ち物をすべて識別する'},
+ ps:{k:'prm',n:'フルスキャンのプロンプト',e:'scan',f:[1,10],w:3,d:'フロアの地図とアイテムがわかる'},
+ pz:{k:'prm',n:'スリープコマンドのプロンプト',e:'sleep',f:[1,10],w:3,d:'見えている敵をしばらく停止させる'},
+ pc:{k:'prm',n:'システムクリーンのプロンプト',e:'clean',f:[2,10],w:2,d:'見えている敵すべてに20ダメージ'},
+ pt:{k:'prm',n:'ファインチューニングのプロンプト',e:'tune',f:[1,10],w:2,d:'攻撃力が永久に1上がる'},
+ pr:{k:'prm',n:'ロールバックのプロンプト',e:'warp',f:[1,10],w:2,d:'フロアのどこかにワープする'},
+ tr:{k:'tool',n:'リジェクトのツール',e:'knock',f:[1,10],w:2,d:'敵を遠くへはじき飛ばす（5ダメージ）'},
+ tz:{k:'tool',n:'サスペンドのツール',e:'sleep',f:[1,10],w:2,d:'敵を長いあいだ停止させる'},
+ to:{k:'tool',n:'オーバークロックのツール',e:'bolt',f:[2,10],w:2,d:'敵に雷撃（20〜30ダメージ）'},
+ tf:{k:'tool',n:'リファクタのツール',e:'morph',f:[1,10],w:2,d:'敵を別の敵に書き換える'},
+ mem:{k:'mem',n:'奪われたメモリ',i:'💾',d:'エージの大切な記憶'}
+};
+const MON=[
+ {id:'bug',n:'バグ',i:'🐛',hp:5,a:2,df:0,x:2,f:[1,3]},
+ {id:'spam',n:'スパムボット',i:'👾',hp:9,a:3,df:1,x:4,f:[1,5]},
+ {id:'virus',n:'ウイルス',i:'🦠',hp:13,a:5,df:2,x:8,f:[3,7],drain:1},
+ {id:'trojan',n:'トロイの木馬',i:'🐴',hp:11,a:2,df:2,x:10,f:[3,8],thief:1},
+ {id:'drone',n:'ハッカードローン',i:'🛸',hp:12,a:4,df:2,x:12,f:[4,9],ranged:1},
+ {id:'mal',n:'マルウェア',i:'💀',hp:24,a:8,df:4,x:22,f:[6,10]},
+ {id:'ransom',n:'ランサムウェア',i:'🔒',hp:34,a:11,df:6,x:35,f:[8,10]}
+];
+const BOSS={id:'boss',n:'メモリイーター',i:'👿',hp:90,a:13,df:6,x:100,f:[10,10],boss:1};
+const PCODE=['ALPHA','BETA','GAMMA','DELTA','SIGMA','OMEGA'], TCODE=['v0.1','v2.3','β版','RC1'];
+
+let G=null, mode='play', aimItem=null, mapOpen=false, soundOn=true, AC=null, fx=[];
+
+// ---------- 音 ----------
+const SFX={hit:[[300,.05],[150,.07]],hurt:[[120,.14]],pick:[[660,.06],[990,.08]],lv:[[523,.1],[659,.1],[784,.1],[1046,.2]],stairs:[[392,.09],[330,.09],[262,.16]],zap:[[1200,.04],[800,.04],[400,.08]],die:[[220,.2],[160,.2],[100,.4]],win:[[523,.12],[659,.12],[784,.12],[1046,.12],[1318,.35]],miss:[[90,.05]]};
+function sfx(t){if(!soundOn)return;try{if(!AC)AC=new(window.AudioContext||window.webkitAudioContext)();let at=AC.currentTime;for(const[f,d]of SFX[t]){const o=AC.createOscillator(),g=AC.createGain();o.type='square';o.frequency.value=f;g.gain.setValueAtTime(.06,at);g.gain.exponentialRampToValueAtTime(.001,at+d);o.connect(g).connect(AC.destination);o.start(at);o.stop(at+d);at+=d*.9}}catch(e){}}
+
+// ---------- 記録 ----------
+function best(){try{return JSON.parse(localStorage.getItem('lm_best')||'null')}catch(e){return null}}
+function saveBest(fl,win){try{const b=best();if(!b||win&&!b.win||fl>b.f)localStorage.setItem('lm_best',JSON.stringify({f:fl,win:!!win}))}catch(e){}}
+
+// ---------- ゲーム開始 ----------
+function newGame(){
+ const pc=[...PCODE].sort(()=>Math.random()-.5), tc=[...TCODE].sort(()=>Math.random()-.5);
+ const un={};let a=0,b=0;
+ for(const k in IT){if(IT[k].k==='prm')un[k]='？プロンプト「'+pc[a++]+'」';if(IT[k].k==='tool')un[k]='？ツール〈'+tc[b++]+'〉'}
+ G={fl:1,turn:0,logs:[],un,id:{},p:{x:0,y:0,hp:15,mhp:15,lv:1,ex:0,str:0,bat:100,regen:0,wep:null,shd:null,inv:[]},over:false};
+ G.p.inv.push(mk('h1'),mk('b1'));
+ genFloor();
+ log('メモリを取り返しに、ダンジョンへ潜入した！');
+}
+const mk=id=>({id,c:IT[id].k==='tool'?rr(3,6):0});
+function nm(it){const d=IT[it.id];if((d.k==='prm'||d.k==='tool')&&!G.id[it.id])return G.un[it.id];return d.n+(d.k==='tool'?'['+it.c+']':'')}
+function icon(it){const d=IT[it.id];return d.i||(d.k==='prm'?'📜':'🔧')}
+
+// ---------- ダンジョン生成 ----------
+function genFloor(){
+ const m=[],rm=[],seen=[];
+ for(let y=0;y<H;y++){m.push(new Array(W).fill(0));rm.push(new Array(W).fill(-1));seen.push(new Array(W).fill(false))}
+ const rooms=[],CW=15,CH=11;
+ for(let cy=0;cy<3;cy++)for(let cx=0;cx<3;cx++){
+  const w=rr(4,CW-4),h=rr(3,CH-4),x=cx*CW+rr(1,CW-w-2),y=cy*CH+rr(1,CH-h-2);
+  const r={x,y,w,h,i:rooms.length,cx,cy};rooms.push(r);
+  for(let j=y;j<y+h;j++)for(let i=x;i<x+w;i++){m[j][i]=1;rm[j][i]=r.i}
+ }
+ const at=(cx,cy)=>rooms[cy*3+cx];
+ const dig=(a,b)=>{let x=rr(a.x,a.x+a.w-1),y=rr(a.y,a.y+a.h-1);const tx=rr(b.x,b.x+b.w-1),ty=rr(b.y,b.y+b.h-1);
+  const hf=Math.random()<.5;
+  const step=()=>{if(m[y][x]===0)m[y][x]=1};
+  if(hf){while(x!==tx){x+=Math.sign(tx-x);step()}while(y!==ty){y+=Math.sign(ty-y);step()}}
+  else{while(y!==ty){y+=Math.sign(ty-y);step()}while(x!==tx){x+=Math.sign(tx-x);step()}}};
+ for(let cy=0;cy<3;cy++)for(let cx=0;cx<2;cx++)dig(at(cx,cy),at(cx+1,cy));
+ for(let cy=0;cy<2;cy++){const must=rnd(3);for(let cx=0;cx<3;cx++)if(cx===must||Math.random()<.35)dig(at(cx,cy),at(cx,cy+1))}
+ G.map=m;G.room=rm;G.rooms=rooms;G.seen=seen;G.items=[];G.mons=[];G.scan=false;
+ const sr=pick(rooms);
+ const fp=freeIn(sr);G.p.x=fp.x;G.p.y=fp.y;
+ if(G.fl<10){const r2=pick(rooms.filter(r=>r!==sr));G.stairs=freeIn(r2)}else G.stairs=null;
+ // アイテム
+ const pool=Object.keys(IT).filter(k=>IT[k].f&&G.fl>=IT[k].f[0]&&G.fl<=IT[k].f[1]);
+ const tot=pool.reduce((s,k)=>s+IT[k].w,0);
+ const roll=()=>{let r=Math.random()*tot;for(const k of pool){r-=IT[k].w;if(r<0)return k}return pool[0]};
+ const ni=rr(5,8);for(let i=0;i<ni;i++){const p=freeIn(pick(rooms),1);G.items.push({x:p.x,y:p.y,it:mk(roll())})}
+ // 敵
+ const nm_=Math.min(3+G.fl,11);for(let i=0;i<nm_;i++)spawn(true);
+ if(G.fl===10){
+  let far=rooms[0],fd=-1;for(const r of rooms){const d=cheb(r.x,r.y,G.p.x,G.p.y);if(d>fd){fd=d;far=r}}
+  const c={x:far.x+(far.w>>1),y:far.y+(far.h>>1)};
+  G.items.push({x:c.x,y:c.y,it:{id:'mem',c:0}});
+  const bp=freeIn(far);G.mons.push(mkMon(BOSS,bp.x,bp.y,true));G.bossRoom=far.i;
+ }
+ updSeen();
+}
+function occ(x,y){return(G.p.x===x&&G.p.y===y)||G.mons.some(m=>m.x===x&&m.y===y)}
+function freeIn(r,noItem){for(let t=0;t<200;t++){const x=rr(r.x,r.x+r.w-1),y=rr(r.y,r.y+r.h-1);if(!occ(x,y)&&!(noItem&&G.items.some(o=>o.x===x&&o.y===y))&&!(G.stairs&&G.stairs.x===x&&G.stairs.y===y))return{x,y}}return{x:r.x,y:r.y}}
+function mkMon(d,x,y,sleep){return{d,x,y,hp:d.hp,sleep:sleep?-1:0,st:0,tx:null,ty:null,loot:null}}
+function spawn(init){
+ const c=MON.filter(m=>G.fl>=m.f[0]&&G.fl<=m.f[1]);if(!c.length)return;
+ const pr=G.room[G.p.y][G.p.x];const rs=G.rooms.filter(r=>init||r.i!==pr);
+ const r=pick(rs.length?rs:G.rooms);const p=freeIn(r);if(cheb(p.x,p.y,G.p.x,G.p.y)<3)return;
+ G.mons.push(mkMon(pick(c),p.x,p.y,Math.random()<.45));
+}
+
+// ---------- 視界 ----------
+function visFn(){const r=G.room[G.p.y][G.p.x];const R=r>=0?G.rooms[r]:null;
+ return(x,y)=>cheb(x,y,G.p.x,G.p.y)<=1||(R&&x>=R.x-1&&x<=R.x+R.w&&y>=R.y-1&&y<=R.y+R.h)}
+function updSeen(){const v=visFn();for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(v(x,y))G.seen[y][x]=true}
+
+// ---------- ステータス ----------
+const atk=()=>3+G.p.lv+G.p.str+(G.p.wep?IT[G.p.wep.id].p:0);
+const def=()=>Math.floor(G.p.lv/3)+(G.p.shd?IT[G.p.shd.id].p:0);
+const need=lv=>Math.round(5*lv*lv+4);
+function log(s){G.logs.push(s);if(G.logs.length>60)G.logs.shift();drawLog()}
+function drawLog(){$('log').innerHTML='';for(const s of G.logs.slice(-3)){const d=document.createElement('div');d.textContent=s;$('log').appendChild(d)}}
+function hud(){const p=G.p;$('sFloor').textContent='B'+G.fl+'F';$('sLv').textContent=p.lv;$('sHp').textContent=p.hp+'/'+p.mhp;
+ const r=p.hp/p.mhp;$('sHpBar').style.width=(r*100)+'%';$('sHpBar').style.background=r<.25?'var(--mg)':r<.5?'var(--yl)':'var(--gr)';$('sBat').textContent=Math.max(0,Math.ceil(p.bat));}
+
+// ---------- 移動判定 ----------
+const pass=(x,y)=>x>=0&&y>=0&&x<W&&y<H&&G.map[y][x]===1;
+const diagOK=(x,y,dx,dy)=>!(dx&&dy)||(pass(x+dx,y)&&pass(x,y+dy));
+const monAt=(x,y)=>G.mons.find(m=>m.x===x&&m.y===y);
+
+// ---------- プレイヤー行動 ----------
+function act(d){
+ if(G.over||mode!=='play')return;
+ if(d==='w'){endTurn();return}
+ const[dx,dy]=DIRS[d],p=G.p,nx=p.x+dx,ny=p.y+dy;
+ const m=monAt(nx,ny);
+ if(m){if(!diagOK(p.x,p.y,dx,dy)){log('角をはさんで攻撃できない');return}attack(m);endTurn();return}
+ if(!pass(nx,ny)||!diagOK(p.x,p.y,dx,dy))return;
+ p.x=nx;p.y=ny;
+ const o=G.items.find(o=>o.x===nx&&o.y===ny);
+ if(o)pickUp(o);
+ endTurn();
+ if(!G.over&&G.stairs&&p.x===G.stairs.x&&p.y===G.stairs.y)stairsAsk();
+}
+function pickUp(o){
+ if(o.it.id==='mem'){G.items=G.items.filter(x=>x!==o);win();return}
+ if(G.p.inv.length>=14){log(nm(o.it)+'の上に乗った（持ち物がいっぱい）');return}
+ G.items=G.items.filter(x=>x!==o);G.p.inv.push(o.it);sfx('pick');log(nm(o.it)+'を拾った');
+}
+function attack(m){
+ if(Math.random()<.05){log('攻撃は外れた');sfx('miss');return}
+ const dmg=Math.max(1,Math.round(atk()*(.85+Math.random()*.3)-m.d.df*.6));
+ hurtMon(m,dmg);sfx('hit');
+}
+function hurtMon(m,dmg){
+ m.hp-=dmg;m.sleep=0;m.st=0;pop(m.x,m.y,'-'+dmg,'#ffd84d');
+ if(m.hp<=0){G.mons=G.mons.filter(x=>x!==m);log(m.d.n+'をたおした！ 経験値'+m.d.x);
+  if(m.loot){G.items.push({x:m.x,y:m.y,it:m.loot});}
+  gainExp(m.d.x);}else log(m.d.n+'に'+dmg+'のダメージ');
+}
+function gainExp(n){const p=G.p;p.ex+=n;while(p.ex>=need(p.lv)){p.ex-=need(p.lv);p.lv++;const g=rr(3,5);p.mhp+=g;p.hp+=g;sfx('lv');log('レベル'+p.lv+'にアップ！ 最大HP+'+g)}}
+
+// ---------- ターン経過 ----------
+function endTurn(){
+ const p=G.p;G.turn++;
+ for(const m of [...G.mons]){if(G.over)break;monAct(m)}
+ if(G.over)return;
+ if(G.turn%10===0){p.bat-=1;if(p.bat===20)log('バッテリー残り20%…');if(p.bat===10)log('バッテリー残り10%！ 電源セルを使おう');}
+ if(p.bat<=0){p.bat=0;p.hp-=1;if(G.turn%5===0)log('バッテリー切れでHPが減っていく…');if(p.hp<=0){die('バッテリー切れ');return}}
+ else if(p.hp<p.mhp){p.regen+=p.mhp/110;if(p.regen>=1){const g=Math.floor(p.regen);p.regen-=g;p.hp=Math.min(p.mhp,p.hp+g)}}
+ if(G.turn%45===0&&G.mons.length<Math.min(3+G.fl,11))spawn(false);
+ updSeen();hud();
+}
+function monAct(m){
+ const p=G.p;
+ if(m.st>0){m.st--;return}
+ if(m.sleep===-1){const d=cheb(m.x,m.y,p.x,p.y);const same=G.room[p.y][p.x]>=0&&G.room[p.y][p.x]===G.room[m.y][m.x];
+  if(m.d.boss){if(same)m.sleep=0,log('メモリイーターが目を覚ました！');return}
+  if(d<=1||(same&&Math.random()<.33))m.sleep=0;else return}
+ const d=cheb(m.x,m.y,p.x,p.y);
+ // 逃げる（木馬が盗んだ後）
+ if(m.loot){stepM(m,-1);return}
+ const dx=p.x-m.x,dy=p.y-m.y;
+ if(d===1&&diagOK(m.x,m.y,Math.sign(dx),Math.sign(dy))){monHit(m);return}
+ const same=G.room[p.y][p.x]>=0&&G.room[p.y][p.x]===G.room[m.y][m.x];
+ if(same||d<=2){m.tx=p.x;m.ty=p.y}
+ if(m.d.ranged&&same&&d<=6&&(dx===0||dy===0||Math.abs(dx)===Math.abs(dy))&&Math.random()<.5){
+  sfx('zap');beam(m.x,m.y,Math.sign(dx),Math.sign(dy),'#ff4d8d');const dmg=Math.max(1,rr(3,6)-Math.floor(def()*.3));
+  log(m.d.n+'がレーザーを撃った！ '+dmg+'のダメージ');hurtP(dmg,m.d.n);return}
+ if(m.tx===null||(m.x===m.tx&&m.y===m.ty)){const r=pick(G.rooms);m.tx=rr(r.x,r.x+r.w-1);m.ty=rr(r.y,r.y+r.h-1)}
+ stepM(m,1);
+}
+function stepM(m,sgn){
+ const tx=sgn>0?m.tx:G.p.x,ty=sgn>0?m.ty:G.p.y;let best=null,bv=sgn>0?cheb(m.x,m.y,tx,ty):-cheb(m.x,m.y,tx,ty);
+ for(const[dx,dy]of DIRS){const nx=m.x+dx,ny=m.y+dy;if(!pass(nx,ny)||occ(nx,ny)||!diagOK(m.x,m.y,dx,dy))continue;
+  const dd=cheb(nx,ny,tx,ty)+Math.hypot(nx-tx,ny-ty)*.01;const v=sgn>0?dd:-dd;if(v<bv){bv=v;best=[nx,ny]}}
+ if(best){m.x=best[0];m.y=best[1]}else if(sgn>0)m.tx=null;
+}
+function monHit(m){
+ const p=G.p;
+ if(m.d.thief&&!m.loot){const c=p.inv.filter(it=>it!==p.wep&&it!==p.shd);
+  if(c.length&&Math.random()<.6){const it=pick(c);p.inv.splice(p.inv.indexOf(it),1);m.loot=it;log(m.d.n+'に'+nm(it)+'を盗まれた！');
+   const r=pick(G.rooms),q=freeIn(r);m.x=q.x;m.y=q.y;return}}
+ if(Math.random()<.12){log(m.d.n+'の攻撃をかわした');return}
+ const dmg=Math.max(1,Math.round(m.d.a*(.85+Math.random()*.3)-def()*.6));
+ log(m.d.n+'の攻撃！ '+dmg+'のダメージ');
+ if(m.d.drain&&Math.random()<.25){p.bat=Math.max(0,p.bat-5);log('ウイルスに感染！ バッテリーが5%減った')}
+ hurtP(dmg,m.d.n);
+}
+function hurtP(dmg,by){const p=G.p;p.hp-=dmg;pop(p.x,p.y,'-'+dmg,'#ff4d8d');sfx('hurt');
+ const v=$('view');v.classList.remove('shake');void v.offsetWidth;v.classList.add('shake');
+ if(p.hp<=0)die(by+'にやられた')}
+
+// ---------- アイテム使用 ----------
+function useItem(it){
+ const p=G.p,d=IT[it.id];closeModal();
+ if(d.k==='wep'||d.k==='shd'){const s=d.k==='wep'?'wep':'shd';if(p[s]===it){p[s]=null;log(d.n+'をはずした')}else{p[s]=it;log(d.n+'を装備した')}endTurn();return}
+ if(d.k==='heal'){const full=p.hp>=p.mhp;if(d.p>100){p.mhp+=2;p.hp=p.mhp;log('ホットフィックスを適用！ HP全回復、最大HP+2')}else if(full){p.mhp+=1;p.hp=p.mhp;log('パッチを適用。最大HPが1上がった')}else{p.hp=Math.min(p.mhp,p.hp+d.p);log('パッチを適用。HPが回復した')}rm(it);sfx('pick');endTurn();return}
+ if(d.k==='food'){p.bat=Math.min(100,p.bat+d.p);log(d.n+'で充電した！ バッテリー'+Math.ceil(p.bat)+'%');rm(it);sfx('pick');endTurn();return}
+ if(d.k==='prm'){const was=G.id[it.id];G.id[it.id]=true;rm(it);if(!was)log(G.un[it.id]+'は'+d.n+'だった！');prompt_(d.e);endTurn();return}
+ if(d.k==='tool'){aimItem=it;mode='aim';$('aim').style.display='block';return}
+}
+function rm(it){const i=G.p.inv.indexOf(it);if(i>=0)G.p.inv.splice(i,1)}
+function prompt_(e){
+ const v=visFn(),p=G.p;
+ if(e==='debug'){for(const it of p.inv)G.id[it.id]=true;log('持ち物をすべて識別した')}
+ if(e==='scan'){for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(G.map[y][x]||near1(x,y))G.seen[y][x]=true;G.scan=true;log('フロア全体をスキャンした')}
+ if(e==='sleep'){let n=0;for(const m of G.mons)if(v(m.x,m.y)){m.st=rr(10,20);n++}log(n?'敵の動きが止まった！':'何も起こらなかった')}
+ if(e==='clean'){const t=G.mons.filter(m=>v(m.x,m.y));sfx('zap');if(!t.length)log('何も起こらなかった');for(const m of t)hurtMon(m,20)}
+ if(e==='tune'){p.str++;log('ファインチューニング完了！ 攻撃力が永久に1上がった');sfx('lv')}
+ if(e==='warp'){let q;do{const r=pick(G.rooms);q=freeIn(r)}while(occ(q.x,q.y));p.x=q.x;p.y=q.y;log('別の場所にロールバックした')}
+}
+function near1(x,y){for(const[a,b]of DIRS)if(pass(x+a,y+b))return true;return false}
+function zap(dir){
+ const it=aimItem,d=IT[it.id],p=G.p;mode='play';aimItem=null;$('aim').style.display='none';
+ const was=G.id[it.id];G.id[it.id]=true;
+ if(it.c<=0){log('ツールの使用回数が残っていない');endTurn();return}
+ it.c--;if(!was)log(G.un[it.id]+'は'+d.n+'だった！');
+ const[dx,dy]=DIRS[dir];let x=p.x,y=p.y,hit=null;
+ for(let i=0;i<10;i++){if(!pass(x+dx,y+dy))break;x+=dx;y+=dy;const m=monAt(x,y);if(m){hit=m;break}}
+ sfx('zap');beam(p.x,p.y,dx,dy,'#38e8ff',Math.max(1,cheb(x,y,p.x,p.y)));
+ if(!hit){log('ビームは壁に当たった');endTurn();return}
+ if(d.e==='knock'){let k=0;while(k<10&&pass(hit.x+dx,hit.y+dy)&&!occ(hit.x+dx,hit.y+dy)){hit.x+=dx;hit.y+=dy;k++}log(hit.d.n+'をはじき飛ばした！');hurtMon(hit,5)}
+ if(d.e==='sleep'){hit.st=rr(20,30);log(hit.d.n+'はサスペンドされた')}
+ if(d.e==='bolt'){hurtMon(hit,rr(20,30))}
+ if(d.e==='morph'){if(hit.d.boss)log('メモリイーターには効かない！');else{const nd=pick(MON);const old=hit.d.n;hit.d=nd;hit.hp=nd.hp;log(old+'は'+nd.n+'に書き換わった！')}}
+ endTurn();
+}
+
+// ---------- 演出 ----------
+function pop(x,y,t,c){fx.push({k:'pop',x,y,t,c,s:performance.now()})}
+function beam(x,y,dx,dy,c,len=6){fx.push({k:'beam',x,y,dx,dy,c,len,s:performance.now()})}
+
+// ---------- 画面 ----------
+const cv=$('cv'),ctx=cv.getContext('2d');let TS=32,ROWS=11;
+function resize(){const r=$('view').getBoundingClientRect(),dpr=window.devicePixelRatio||1;cv.width=r.width*dpr;cv.height=r.height*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);TS=Math.floor(r.width/COLS);ROWS=Math.ceil(r.height/TS)|1}
+addEventListener('resize',resize);
+function robot(cx,cy,s){
+ ctx.save();ctx.translate(cx,cy);
+ ctx.fillStyle='rgba(0,0,0,.35)';ctx.beginPath();ctx.ellipse(0,s*.38,s*.3,s*.08,0,0,7);ctx.fill();
+ ctx.strokeStyle='#9fb7ff';ctx.lineWidth=s*.04;ctx.beginPath();ctx.moveTo(0,-s*.28);ctx.lineTo(0,-s*.42);ctx.stroke();
+ ctx.fillStyle='#ff4d8d';ctx.beginPath();ctx.arc(0,-s*.44,s*.06,0,7);ctx.fill();
+ ctx.fillStyle='#dfe8ff';rrect(-s*.3,-s*.3,s*.6,s*.38,s*.12);ctx.fill();
+ ctx.fillStyle='#14204a';rrect(-s*.22,-s*.22,s*.44,s*.22,s*.08);ctx.fill();
+ ctx.fillStyle='#38e8ff';ctx.beginPath();ctx.arc(-s*.1,-s*.11,s*.045,0,7);ctx.arc(s*.1,-s*.11,s*.045,0,7);ctx.fill();
+ ctx.fillStyle='#8fa4e0';rrect(-s*.2,s*.1,s*.4,s*.24,s*.06);ctx.fill();
+ ctx.fillStyle='#38e8ff';ctx.fillRect(-s*.04,s*.17,s*.08,s*.08);ctx.restore()}
+function rrect(x,y,w,h,r){ctx.beginPath();ctx.roundRect?ctx.roundRect(x,y,w,h,r):ctx.rect(x,y,w,h)}
+function emoji(t,x,y,s){ctx.font=s+'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';ctx.fillText(t,x,y)}
+function draw(){
+ requestAnimationFrame(draw);if(!G)return;
+ const vw=cv.clientWidth,vh=cv.clientHeight;ctx.fillStyle='#03050d';ctx.fillRect(0,0,vw,vh);
+ const v=visFn(),p=G.p,hc=Math.floor(COLS/2),hr=Math.floor(ROWS/2),ox=(vw-COLS*TS)/2,oy=vh/2-(hr+.5)*TS;
+ const sx=x=>ox+(x-p.x+hc)*TS,sy=y=>oy+(y-p.y+hr)*TS;
+ for(let j=-hr-1;j<=hr+1;j++)for(let i=-hc;i<=hc;i++){const x=p.x+i,y=p.y+j;if(x<0||y<0||x>=W||y>=H||!G.seen[y][x])continue;
+  const X=sx(x),Y=sy(y),vis=v(x,y);
+  if(G.map[y][x]){ctx.fillStyle=vis?'#1a2550':'#0f1633';ctx.fillRect(X,Y,TS,TS);ctx.strokeStyle=vis?'#24336b':'#151d40';ctx.lineWidth=1;ctx.strokeRect(X+.5,Y+.5,TS-1,TS-1)}
+  else if(near1(x,y)){ctx.fillStyle=vis?'#2a1a4a':'#170f2c';ctx.fillRect(X,Y,TS,TS);ctx.fillStyle=vis?'#4b2f86':'#261845';ctx.fillRect(X,Y,TS,TS*.18);
+   if((x*7+y*3)%5===0){ctx.fillStyle=vis?'#38e8ff55':'#38e8ff22';ctx.fillRect(X+TS*.3,Y+TS*.45,TS*.4,2);ctx.fillRect(X+TS*.68,Y+TS*.35,2,TS*.3)}}}
+ if(G.stairs&&G.seen[G.stairs.y][G.stairs.x]){const X=sx(G.stairs.x),Y=sy(G.stairs.y);ctx.fillStyle='#0f3446';ctx.fillRect(X+2,Y+2,TS-4,TS-4);emoji('🔽',X+TS/2,Y+TS/2,TS*.6)}
+ for(const o of G.items)if(G.seen[o.y][o.x])emoji(icon(o.it),sx(o.x)+TS/2,sy(o.y)+TS/2,TS*.6);
+ for(const m of G.mons){if(!v(m.x,m.y))continue;const X=sx(m.x)+TS/2,Y=sy(m.y)+TS/2;emoji(m.d.i,X,Y,TS*(m.d.boss?.85:.7));
+  if(m.sleep===-1||m.st>0)emoji('💤',X+TS*.3,Y-TS*.3,TS*.3);
+  if(m.hp<m.d.hp){ctx.fillStyle='#000';ctx.fillRect(X-TS*.35,Y+TS*.38,TS*.7,3);ctx.fillStyle='#ff4d8d';ctx.fillRect(X-TS*.35,Y+TS*.38,TS*.7*m.hp/m.d.hp,3)}}
+ robot(sx(p.x)+TS/2,sy(p.y)+TS/2,TS);
+ const now=performance.now();fx=fx.filter(f=>now-f.s<500);
+ for(const f of fx){const t=(now-f.s)/500;
+  if(f.k==='pop'){ctx.globalAlpha=1-t;ctx.fillStyle=f.c;ctx.font='bold '+(TS*.45)+'px DotGothic16,monospace';ctx.textAlign='center';ctx.fillText(f.t,sx(f.x)+TS/2,sy(f.y)-t*TS*.6);ctx.globalAlpha=1}
+  else{ctx.globalAlpha=1-t;ctx.strokeStyle=f.c;ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(sx(f.x)+TS/2,sy(f.y)+TS/2);ctx.lineTo(sx(f.x+f.dx*f.len)+TS/2,sy(f.y+f.dy*f.len)+TS/2);ctx.stroke();ctx.globalAlpha=1}}
+ if(mapOpen)drawMap();
+}
+function drawMap(){
+ const c=$('mapcv');if(!c)return;const k=c.getContext('2d'),dpr=devicePixelRatio||1,w=c.clientWidth,h=c.clientHeight;
+ if(c.width!==w*dpr){c.width=w*dpr;c.height=h*dpr}k.setTransform(dpr,0,0,dpr,0,0);const s=w/W;k.clearRect(0,0,w,h);
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++)if(G.seen[y][x]&&G.map[y][x]){k.fillStyle='#2a3d80';k.fillRect(x*s,y*s,s,s)}
+ for(const o of G.items)if(G.seen[o.y][o.x]){k.fillStyle='#ffd84d';k.fillRect(o.x*s+s*.25,o.y*s+s*.25,s*.5,s*.5)}
+ if(G.stairs&&G.seen[G.stairs.y][G.stairs.x]){k.fillStyle='#38e8ff';k.fillRect(G.stairs.x*s,G.stairs.y*s,s,s)}
+ const v=visFn();for(const m of G.mons)if(v(m.x,m.y)){k.fillStyle='#ff4d8d';k.beginPath();k.arc(m.x*s+s/2,m.y*s+s/2,s*.45,0,7);k.fill()}
+ k.fillStyle='#fff';k.beginPath();k.arc(G.p.x*s+s/2,G.p.y*s+s/2,s*.6,0,7);k.fill();
+}
+
+// ---------- モーダル ----------
+function modal(html,btns){const b=$('mbox');b.innerHTML=html+'<div class="btns"></div>';const bx=b.querySelector('.btns');
+ for(const[t,f,cls]of btns){const e=document.createElement('button');e.innerHTML=t;if(cls)e.className=cls;e.onclick=f;bx.appendChild(e)}
+ $('modal').classList.add('show');mode='modal'}
+function closeModal(){$('modal').classList.remove('show');mapOpen=false;if(mode==='modal')mode='play'}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+function invMenu(){
+ const p=G.p;if(!p.inv.length){modal('<h2>持ち物</h2><p>何も持っていない</p>',[['とじる',closeModal]]);return}
+ modal('<h2>持ち物 '+p.inv.length+'/14</h2>',[...p.inv.map(it=>[icon(it)+' '+esc(nm(it))+(it===p.wep||it===p.shd?' <small>装備中</small>':''),()=>itemMenu(it)]),['とじる',closeModal]]);
+}
+function itemMenu(it){
+ const d=IT[it.id],p=G.p,known=!(d.k==='prm'||d.k==='tool')||G.id[it.id];
+ const use=d.k==='wep'||d.k==='shd'?(p.wep===it||p.shd===it?'はずす':'装備する'):d.k==='tool'?'ふる（方向を選ぶ）':'使う';
+ modal('<h2>'+icon(it)+' '+esc(nm(it))+'</h2><p>'+(known?esc(d.d):'まだ正体がわからない。使えばわかる。')+'</p>',
+  [[use,()=>useItem(it),'pri'],['足元に置く',()=>dropIt(it)],['もどる',invMenu]]);
+}
+function dropIt(it){const p=G.p;closeModal();if(G.items.some(o=>o.x===p.x&&o.y===p.y)||(G.stairs&&G.stairs.x===p.x&&G.stairs.y===p.y)){log('ここには置けない');return}
+ if(p.wep===it)p.wep=null;if(p.shd===it)p.shd=null;rm(it);G.items.push({x:p.x,y:p.y,it});log(nm(it)+'を足元に置いた');endTurn()}
+function stairsAsk(){modal('<h2>階段がある</h2><p>B'+(G.fl+1)+'Fへ降りますか？</p>',[['降りる',descend,'pri'],['やめておく',closeModal]])}
+function descend(){closeModal();G.fl++;sfx('stairs');genFloor();log('B'+G.fl+'Fに到着した'+(G.fl===10?'…強い気配を感じる！':''));hud();saveBest(G.fl,false)}
+function feet(){const p=G.p;if(G.stairs&&p.x===G.stairs.x&&p.y===G.stairs.y)return stairsAsk();
+ const o=G.items.find(o=>o.x===p.x&&o.y===p.y);if(o){pickUp(o);if(!G.over)endTurn();return}log('足元には何もない')}
+function info(){const p=G.p;modal('<h2>つよさ</h2><p class="px">レベル '+p.lv+'（次まで '+(need(p.lv)-p.ex)+'）<br>HP '+p.hp+'/'+p.mhp+'<br>攻撃力 '+atk()+'　防御力 '+def()+'<br>バッテリー '+Math.ceil(p.bat)+'%<br>武器：'+(p.wep?esc(IT[p.wep.id].n):'なし')+'<br>盾：'+(p.shd?esc(IT[p.shd.id].n):'なし')+'<br>ターン '+G.turn+'</p>',[['とじる',closeModal]])}
+function logView(){modal('<h2>ログ</h2><p class="px" style="font-size:13px">'+G.logs.slice(-25).map(esc).join('<br>')+'</p>',[['とじる',closeModal]])}
+function mapView(){modal('<h2>B'+G.fl+'F マップ</h2><canvas id="mapcv"></canvas><p class="px" style="font-size:12px;margin-top:8px">⚪自分 <span style="color:#38e8ff">■階段</span> <span style="color:#ffd84d">■アイテム</span> <span style="color:#ff4d8d">●敵</span></p>',[['とじる',closeModal]]);mapOpen=true}
+function die(by){G.over=true;hud();sfx('die');saveBest(G.fl,false);
+ setTimeout(()=>modal('<div class="big">💥</div><h2>システムダウン</h2><p>B'+G.fl+'Fで'+esc(by)+'。<br>レベル'+G.p.lv+'・'+G.turn+'ターン</p><p>エージは再起動して、もう一度挑戦できる。</p>',[['もう一度挑戦する',()=>{closeModal();newGame();hud()},'pri'],['タイトルへ',()=>{closeModal();showTitle()}]]),400)}
+function win(){G.over=true;sfx('win');saveBest(10,true);
+ modal('<div class="big">💾✨🤖</div><h2>メモリ奪還成功！</h2><p>エージは奪われたメモリを取り戻した。<br>思い出も、学んだことも、ぜんぶ元どおり。</p><p class="px">レベル'+G.p.lv+'・'+G.turn+'ターンでクリア</p>',[['もう一度あそぶ',()=>{closeModal();newGame();hud()},'pri'],['タイトルへ',()=>{closeModal();showTitle()}]])}
+function howTo(){modal('<h2>あそびかた</h2><p>・十字パッドで移動。敵に向かって進むと攻撃。ななめ移動もできる（壁の角はぬけられない）。<br>・あなたが1回動くと、敵も1回動くターン制。<br>・ボタンを長押しすると連続で進む。<br>・アイテムは上を歩くと拾う。🔽で次の階へ。<br>・バッテリーは少しずつ減る。0になるとHPが減るので🔋で充電。<br>・📜プロンプトと🔧ツールは、使うまで正体がわからない。<br>・倒れたらレベルも持ち物もリセット。B10Fでメモリイーターから💾を取り返せばクリア！</p>',[['とじる',()=>{closeModal();if(!G)showTitle()},'pri']])}
+function showTitle(){const b=best();$('best').textContent=b?(b.win?'★ クリア済み！':'最高到達：B'+b.f+'F'):'';$('title').classList.add('show');mode='title'}
+
+// ---------- 入力 ----------
+let hold=null;
+function press(d){if(mode==='aim'){if(d==='w'){mode='play';aimItem=null;$('aim').style.display='none';log('ツールを使うのをやめた')}else zap(+d);return}act(d==='w'?'w':+d)}
+for(const b of document.querySelectorAll('#pad button')){
+ b.addEventListener('pointerdown',e=>{e.preventDefault();const d=b.dataset.d;b.classList.add('on');press(d);clearInterval(hold);
+  if(d!=='w'&&mode==='play'){let n=0;hold=setInterval(()=>{if(mode!=='play'||G.over){clearInterval(hold);return}if(++n>2)press(d)},130)}});
+ for(const ev of['pointerup','pointerleave','pointercancel'])b.addEventListener(ev,()=>{b.classList.remove('on');clearInterval(hold)});
+}
+const guard=f=>()=>{if(mode==='play'&&G&&!G.over)f()};
+$('bInv').onclick=guard(invMenu);$('bFeet').onclick=guard(feet);$('bMap').onclick=guard(mapView);$('bLog').onclick=guard(logView);$('bInfo').onclick=guard(info);
+$('snd').onclick=()=>{soundOn=!soundOn;$('snd').textContent=soundOn?'♪ON':'♪OFF';if(soundOn)sfx('pick')};
+$('bStart').onclick=()=>{$('title').classList.remove('show');mode='play';newGame();hud();sfx('stairs')};
+$('bHow').onclick=()=>{$('title').classList.remove('show');howTo()};
+const KEY={ArrowUp:0,ArrowRight:2,ArrowDown:4,ArrowLeft:6,Numpad8:0,Numpad9:1,Numpad6:2,Numpad3:3,Numpad2:4,Numpad1:5,Numpad4:6,Numpad7:7};
+addEventListener('keydown',e=>{if(!G)return;if(e.code in KEY){e.preventDefault();press(String(KEY[e.code]))}else if(e.key===' '||e.code==='Numpad5')press('w');else if(e.key==='i')guard(invMenu)();else if(e.key==='Escape'&&mode==='modal')closeModal()});
+document.addEventListener('gesturestart',e=>e.preventDefault());
+document.addEventListener('dblclick',e=>e.preventDefault());
+
+resize();requestAnimationFrame(draw);showTitle();
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
+}
+</script>
+</body>
+</html>
